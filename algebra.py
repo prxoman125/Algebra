@@ -3,25 +3,57 @@ import streamlit as st
 
 # Configuración de la página
 st.set_page_config(
-    page_title="Práctica de Álgebra",
+    page_title="Práctica de Álgebra - Nivel Intermedio",
     page_icon="🧮",
     layout="wide",
 )
 
 # ---------------------------------------------------------
-# BARRA LATERAL: CALCULADORA Y BLOC DE PROCEDIMIENTO
+# CSS PARA LA CALCULADORA FLOTANTE
+# ---------------------------------------------------------
+st.markdown(
+    """
+    <style>
+    /* Hacemos que el contenedor de la calculadora flote a la izquierda */
+    [data-testid="stSidebar"] {
+        background-color: transparent;
+    }
+    div[data-testid="stSidebarUserContent"] {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        width: 300px;
+        background-color: #f0f2f6;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        z-index: 9999;
+        border: 1px solid #d1d5db;
+    }
+    /* Ajuste para modo oscuro si el usuario lo tiene activo */
+    @media (prefers-color-scheme: dark) {
+        div[data-testid="stSidebarUserContent"] {
+            background-color: #262730;
+            border: 1px solid #4e505e;
+        }
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+# ---------------------------------------------------------
+# CALCULADORA FLOTANTE (EN EL PANEL IZQUIERDO)
 # ---------------------------------------------------------
 with st.sidebar:
-    st.header("🧮 Calculadora")
-    st.write("Úsala para comprobar tus operaciones mientras resuelves.")
-
-    # Estado para guardar el historial de la calculadora
+    st.markdown("### 🧮 Calculadora")
+    
     if "calc_history" not in st.session_state:
         st.session_state.calc_history = []
 
     expresion = st.text_input(
-        "Operación (ej. (15 - 3) / 4):",
-        placeholder="Escribe aquí tu cálculo...",
+        "Operación:",
+        placeholder="Ej: (15 - 3) / 4",
         key="calc_input",
     )
 
@@ -29,126 +61,91 @@ with st.sidebar:
     with col_calc1:
         calcular = st.button("Calcular", use_container_width=True)
     with col_calc2:
-        limpiar = st.button("Limpiar historial", use_container_width=True)
+        limpiar = st.button("Limpiar", use_container_width=True)
 
     if calcular and expresion:
         try:
-            # Permitimos solo caracteres seguros para operaciones matemáticas básicas
             caracteres_permitidos = "0123456789+-*/(). "
             if all(c in caracteres_permitidos for c in expresion):
                 resultado = eval(expresion)
-                # Mostrar como entero si no tiene decimales
                 if isinstance(resultado, float) and resultado.is_integer():
                     resultado = int(resultado)
                 else:
                     resultado = round(resultado, 4)
 
-                st.success(f"Resultado: **{resultado}**")
+                st.success(f"= **{resultado}**")
                 st.session_state.calc_history.insert(0, f"{expresion} = {resultado}")
             else:
-                st.error("Usa solo números y operadores (+, -, *, /, paréntesis).")
+                st.error("Solo números y +, -, *, /, ( ).")
         except Exception:
-            st.error("Error en la operación. Revisa la sintaxis.")
+            st.error("Error de sintaxis.")
 
     if limpiar:
         st.session_state.calc_history = []
 
-    # Mostrar historial reciente
     if st.session_state.calc_history:
-        st.markdown("**Historial:**")
-        for item in st.session_state.calc_history[:5]:
+        st.caption("**Historial:**")
+        for item in st.session_state.calc_history[:3]:
             st.caption(f"• `{item}`")
 
-    st.divider()
-    st.subheader("📝 Tu procedimiento")
-    st.text_area(
-        "Anota aquí tus pasos antes de ver la solución:",
-        height=180,
-        placeholder="Ejemplo:\n3x + 5 = 20\n3x = 20 - 5\n3x = 15\nx = 15 / 3\nx = 5",
-    )
-
 
 # ---------------------------------------------------------
-# FUNCIÓN GENERADORA DE EJERCICIOS
+# FUNCIÓN GENERADORA (SOLO NIVEL INTERMEDIO)
 # ---------------------------------------------------------
-def generar_ejercicio(dificultad):
-    # Elegimos primero la solución x (número entero distinto de 0) para que sea exacta
+def generar_ejercicio_intermedio():
     x_sol = random.choice([i for i in range(-10, 11) if i != 0])
-
-    if dificultad == "Básico (ax + b = c)":
-        a = random.choice([i for i in range(2, 10)])
-        b = random.randint(-15, 15)
-        c = a * x_sol + b
-
-        signo_b = "+" if b >= 0 else "-"
-        ecuacion = f"{a}x {signo_b} {abs(b)} = {c}"
-
-        op_inversa = "-" if b >= 0 else "+"
-        paso1_val = c - b
-
-        pasos = [
-            f"1. **Ecuación original:** $${ecuacion}$$",
-            f"2. **Pasamos el término independiente ({b}) al otro lado** con signo contrario:\n   $${a}x = {c} {op_inversa} {abs(b)}$$",
-            f"3. **Simplificamos la resta/suma:**\n   $${a}x = {paso1_val}$$",
-            f"4. **Despejamos la $x$** dividiendo ambos lados entre {a}:\n   $$x = \\frac{{{paso1_val}}}{{{a}}}$$",
-            f"5. **Resultado final:**\n   $$x = {x_sol}$$",
-        ]
-
-    else:  # Intermedio (ax + b = cx + d)
-        a = random.randint(2, 10)
+    a = random.randint(2, 10)
+    c = random.randint(1, 9)
+    while a == c:
         c = random.randint(1, 9)
-        while a == c:  # Evitar que se cancelen las x
-            c = random.randint(1, 9)
-        b = random.randint(-12, 12)
-        d = (a - c) * x_sol + b
+    b = random.randint(-12, 12)
+    d = (a - c) * x_sol + b
 
-        signo_b = "+" if b >= 0 else "-"
-        signo_d = "+" if d >= 0 else "-"
-        ecuacion = f"{a}x {signo_b} {abs(b)} = {c}x {signo_d} {abs(d)}"
-
-        op_b = "-" if b >= 0 else "+"
-        coef_x = a - c
-        term_indep = d - b
-
-        pasos = [
-            f"1. **Ecuación original:** $${ecuacion}$$",
-            f"2. **Agrupamos las $x$ a la izquierda y los números a la derecha** (cambiando de signo al pasar de lado):\n   $${a}x - {c}x = {d} {op_b} {abs(b)}$$",
-            f"3. **Reducimos términos semejantes:**\n   $${coef_x}x = {term_indep}$$",
-            f"4. **Despejamos la $x$** dividiendo entre {coef_x}:\n   $$x = \\frac{{{term_indep}}}{{{coef_x}}}$$",
-            f"5. **Resultado final:**\n   $$x = {x_sol}$$",
-        ]
+    signo_b = "+" if b >= 0 else "-"
+    signo_d = "+" if d >= 0 else "-"
+    ecuacion = f"{a}x {signo_b} {abs(b)} = {c}x {signo_d} {abs(d)}"
 
     return {
         "ecuacion": ecuacion,
         "solucion": x_sol,
-        "pasos": pasos,
     }
 
 
 # ---------------------------------------------------------
-# ÁREA PRINCIPAL: EJERCICIOS Y SOLUCIÓN PASO A PASO
+# ÁREA PRINCIPAL
 # ---------------------------------------------------------
-st.title("📐 Ejercicios de Álgebra de Primer Grado")
-st.write("Genera una ecuación, resuélvela usando la calculadora y el bloc de la izquierda, y comprueba tu resultado.")
+st.title("📐 Práctica de Álgebra (Nivel Intermedio)")
+st.write("Para validar tu respuesta es **obligatorio** escribir tu procedimiento completo.")
 
-dificultad = st.radio(
-    "Selecciona el nivel de dificultad:",
-    ["Básico (ax + b = c)", "Intermedio (ax + b = cx + d)"],
-    horizontal=True,
-)
+# Inicializar ejercicio y estados
+if "ejercicio_actual" not in st.session_state:
+    st.session_state.ejercicio_actual = generar_ejercicio_intermedio()
+if "intento_valido" not in st.session_state:
+    st.session_state.intento_valido = False
 
-# Generar primer ejercicio automáticamente o al presionar el botón
-if "ejercicio_actual" not in st.session_state or st.button("🔄 Generar nuevo ejercicio"):
-    st.session_state.ejercicio_actual = generar_ejercicio(dificultad)
-    st.session_state.mostrar_solucion = False
-    st.session_state.mensaje_verificacion = None
+if st.button("🔄 Generar nuevo ejercicio"):
+    st.session_state.ejercicio_actual = generar_ejercicio_intermedio()
+    st.session_state.procedimiento_usuario = ""
+    st.session_state.intento_valido = False
+    st.rerun()
 
 ejercicio = st.session_state.ejercicio_actual
 
 st.markdown("### Resuelve la siguiente ecuación:")
 st.info(f"## $${ejercicio['ecuacion']}$$")
 
-# Comprobación de respuesta del usuario
+# ---------------------------------------------------------
+# PROCEDIMIENTO OBLIGATORIO Y RESPUESTA
+# ---------------------------------------------------------
+st.markdown("### 1. Desarrolla tu procedimiento (Obligatorio)")
+procedimiento = st.text_area(
+    "Escribe aquí los pasos que seguiste para despejar la x:",
+    height=180,
+    key="procedimiento_usuario",
+    placeholder="Ejemplo:\n5x - 2x = 10 + 4\n3x = 14...",
+)
+
+st.markdown("### 2. Ingresa tu resultado")
 col1, col2 = st.columns([2, 1])
 with col1:
     respuesta_usuario = st.number_input(
@@ -158,21 +155,17 @@ with col1:
         key="input_respuesta",
     )
 with col2:
-    st.write("")  # Espaciador vertical
     st.write("")
-    if st.button("✅ Comprobar respuesta", use_container_width=True):
+    st.write("")
+    comprobar = st.button("✅ Comprobar respuesta", use_container_width=True)
+
+if comprobar:
+    # Verificamos que el bloc de notas no esté vacío (al menos 15 caracteres para evitar solo un espacio o una letra)
+    if len(procedimiento.strip()) < 15:
+        st.error("⚠️ **Debes escribir tu procedimiento** en el cuadro de texto antes de comprobar el resultado.")
+    else:
         if respuesta_usuario == ejercicio["solucion"]:
-            st.success("¡Correcto! Excelente trabajo. 🎉")
+            st.success("¡Correcto! Excelente trabajo con tu procedimiento. 🎉")
+            st.balloons()
         else:
-            st.warning("Incorrecto. Revisa tu procedimiento o mira los pasos abajo.")
-
-st.divider()
-
-# Mostrar solución paso a paso
-if st.button("👀 Mostrar / Ocultar solución paso a paso"):
-    st.session_state.mostrar_solucion = not st.session_state.get("mostrar_solucion", False)
-
-if st.session_state.get("mostrar_solucion", False):
-    st.subheader("Solución paso a paso:")
-    for paso in ejercicio["pasos"]:
-        st.markdown(paso)
+            st.warning("Incorrecto. Revisa los signos o las operaciones en tu procedimiento e inténtalo de nuevo.")
